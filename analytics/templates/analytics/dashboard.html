@@ -1,0 +1,705 @@
+
+{% extends 'core/base.html' %}
+
+{% block title %}Market Analytics | MARKETPULSE{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+    <h2 class="fw-bold">Market Intelligence Dashboard</h2>
+
+    <p class="text-muted">
+        Discover food price patterns and market conditions.
+    </p>
+</div>
+
+<div class="card p-3 mb-4">
+
+    <form method="get" class="row g-3">
+
+        <div class="col-md-5">
+            <label class="form-label">Commodity</label>
+
+            <select name="commodity" class="form-select">
+                <option value="">All commodities</option>
+
+                {% for commodity in commodities %}
+                    <option value="{{ commodity.id }}"
+                        {% if selected_commodity == commodity.id|stringformat:"s" %}
+                            selected
+                        {% endif %}>
+                        {{ commodity.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-5">
+            <label class="form-label">Market</label>
+
+            <select name="market" class="form-select">
+                <option value="">All markets</option>
+
+                {% for market in markets %}
+                    <option value="{{ market.id }}"
+                        {% if selected_market == market.id|stringformat:"s" %}
+                            selected
+                        {% endif %}>
+                        {{ market.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2 d-flex align-items-end">
+            <button class="btn btn-primary w-100">
+                Analyse
+            </button>
+        </div>
+
+    </form>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+
+    <a href="{% url 'export_csv' %}?commodity={{ selected_commodity|default:'' }}&market={{ selected_market|default:'' }}"
+       class="btn btn-outline-success">
+
+        Download CSV Report
+
+    </a>
+
+    <a href="{% url 'export_pdf' %}?commodity={{ selected_commodity|default:'' }}&market={{ selected_market|default:'' }}"
+       class="btn btn-outline-danger">
+
+        Download PDF Report
+
+    </a>
+
+</div>
+
+<hr>
+
+<h2>Advanced Price Intelligence</h2>
+
+{% if selected_commodity %}
+
+    {% if advanced_report %}
+
+        <h3>Price Volatility</h3>
+
+        {% if advanced_report.volatility %}
+            <p>
+                Average daily price:
+                {{ advanced_report.volatility.average_price }}
+            </p>
+
+            <p>
+                Standard deviation:
+                {{ advanced_report.volatility.standard_deviation }}
+            </p>
+
+            <p>
+                Volatility:
+                {% if advanced_report.volatility.volatility_percentage != None %}
+                    {{ advanced_report.volatility.volatility_percentage }}%
+                {% else %}
+                    Not available
+                {% endif %}
+            </p>
+        {% else %}
+            <p>Not enough observations to calculate volatility.</p>
+        {% endif %}
+
+        <h3>Weekly Price Change</h3>
+
+        {% if advanced_report.weekly_change %}
+            <p>
+                Latest price:
+                {{ advanced_report.weekly_change.latest_price }}
+            </p>
+
+            <p>
+                Earlier price:
+                {{ advanced_report.weekly_change.earlier_price }}
+            </p>
+
+            <p>
+                Price change:
+                {{ advanced_report.weekly_change.change }}
+            </p>
+
+            <p>
+                Percentage change:
+                {{ advanced_report.weekly_change.percentage_change }}%
+            </p>
+        {% else %}
+            <p>
+                Not enough historical data to calculate a weekly change.
+            </p>
+        {% endif %}
+
+        <h3>Seven-Observation Moving Average</h3>
+
+        {% if advanced_report.moving_averages %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Moving Average</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in advanced_report.moving_averages %}
+                        <tr>
+                            <td>{{ item.date }}</td>
+                            <td>{{ item.moving_average }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>Not enough data to calculate moving averages.</p>
+        {% endif %}
+
+        <h3>Experimental Seven-Day Price Forecast</h3>
+
+        {% if advanced_report.forecast %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Forecast Date</th>
+                        <th>Predicted Price</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in advanced_report.forecast %}
+                        <tr>
+                            <td>{{ item.date }}</td>
+                            <td>{{ item.predicted_price }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>
+                At least seven distinct observation dates are needed
+                before a forecast can be generated.
+            </p>
+        {% endif %}
+
+        <p>
+            <small>
+                Forecasts are experimental estimates based on a simple
+                linear trend. Actual market prices may differ.
+            </small>
+        </p>
+
+    {% endif %}
+
+{% else %}
+    <p>Select a commodity above to view its advanced price analysis.</p>
+{% endif %}
+
+</div>
+
+{% if report.has_data %}
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <p class="text-muted mb-1">Average Price</p>
+
+            <h3>
+                {{ report.statistics.average_price|floatformat:2 }}
+                XAF
+            </h3>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <p class="text-muted mb-1">Median Price</p>
+
+            <h3>
+                {{ report.statistics.median_price|floatformat:2 }}
+                XAF
+            </h3>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <p class="text-muted mb-1">Observations</p>
+
+            <h3>
+                {{ report.statistics.total_observations }}
+            </h3>
+        </div>
+    </div>
+
+</div>
+
+<div class="card p-4 mb-4">
+
+    <h4>Market Price Comparison</h4>
+
+    <div class="table-responsive">
+
+        <table class="table table-striped">
+
+            <thead>
+                <tr>
+                    <th>Market</th>
+                    <th>Average Price</th>
+                    <th>Minimum</th>
+                    <th>Maximum</th>
+                    <th>Observations</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in report.market_comparison %}
+
+                <tr>
+                    <td>{{ item.market }}</td>
+                    <td>{{ item.average_price|floatformat:2 }} XAF</td>
+                    <td>{{ item.minimum_price|floatformat:2 }} XAF</td>
+                    <td>{{ item.maximum_price|floatformat:2 }} XAF</td>
+                    <td>{{ item.observations }}</td>
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="5">No market comparisons available.</td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<div class="card p-4 mb-4">
+
+    <h4>Price Trends</h4>
+
+    <div class="table-responsive">
+
+        <table class="table table-striped">
+
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Average Price</th>
+                    <th>Percentage Change</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in report.price_trends %}
+
+                <tr>
+                    <td>{{ item.date }}</td>
+
+                    <td>{{ item.average_price|floatformat:2 }} XAF</td>
+
+                    <td>
+                        {% if item.percentage_change != None %}
+                            {{ item.percentage_change|floatformat:2 }}%
+                        {% else %}
+                            First observation
+                        {% endif %}
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<div class="card p-4 mb-4">
+
+    <h4>Unusual Price Observations</h4>
+
+    {% for item in report.anomalies %}
+
+        <div class="alert alert-warning">
+
+            <strong>{{ item.commodity }}</strong>
+
+            at {{ item.market }} recorded
+            {{ item.price|floatformat:2 }} XAF per {{ item.unit }}.
+
+            <br>
+
+            Classification: {{ item.classification }}
+
+            <br>
+
+            <small>{{ item.observed_at }}</small>
+
+        </div>
+
+    {% empty %}
+
+        <p class="text-muted">
+            No statistically unusual observations detected.
+        </p>
+
+    {% endfor %}
+
+</div>
+
+<div class="card p-4">
+
+    <h4>Commodity Availability</h4>
+
+    <div class="table-responsive">
+
+        <table class="table table-striped">
+
+            <thead>
+                <tr>
+                    <th>Commodity</th>
+                    <th>Market</th>
+                    <th>Available</th>
+                    <th>Limited</th>
+                    <th>Unavailable</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in report.availability %}
+
+                <tr>
+                    <td>{{ item.commodity }}</td>
+                    <td>{{ item.market }}</td>
+                    <td>{{ item.available_percentage }}%</td>
+                    <td>{{ item.limited_percentage }}%</td>
+                    <td>{{ item.unavailable_percentage }}%</td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% else %}
+
+<div class="alert alert-info">
+    {{ report.message }}
+</div>
+
+{% endif %}
+
+<!-- PRICE TREND CHART -->
+
+<div class="card p-4 mb-4">
+
+    <h4>Food Price Trends</h4>
+
+    <p class="text-muted">
+        Track average recorded prices over time.
+    </p>
+
+    <div style="position:relative; height:350px;">
+        <canvas id="priceTrendChart"></canvas>
+    </div>
+
+</div>
+
+
+<!-- MARKET COMPARISON CHART -->
+
+<div class="card p-4 mb-4">
+
+    <h4>Market Price Comparison</h4>
+
+    <p class="text-muted">
+        Compare average commodity prices across markets.
+    </p>
+
+    <div style="position:relative; height:350px;">
+        <canvas id="marketComparisonChart"></canvas>
+    </div>
+
+</div>
+
+
+<!-- AVAILABILITY CHART -->
+
+<div class="card p-4 mb-4">
+
+    <h4>Commodity Availability Distribution</h4>
+
+    <p class="text-muted">
+        Examine recorded market availability.
+    </p>
+
+    <div style="position:relative; height:350px;">
+        <canvas id="availabilityChart"></canvas>
+    </div>
+
+</div>
+
+
+<!-- ANOMALY CHART -->
+
+<div class="card p-4 mb-4">
+
+    <h4>Unusual Price Observations</h4>
+
+    <p class="text-muted">
+        Identify observations outside expected price ranges.
+    </p>
+
+    <div style="position:relative; height:350px;">
+        <canvas id="anomalyChart"></canvas>
+    </div>
+
+</div>
+
+{% endblock %}
+<hr>
+
+<h2>Price Visualization</h2>
+
+<div style="width:100%; max-width:900px; margin:auto;">
+    <canvas id="priceTrendChart"></canvas>
+</div>
+
+<hr>
+
+<h2>Market Price Comparison</h2>
+
+<div style="width:100%; max-width:900px; margin:auto;">
+    <canvas id="marketComparisonChart"></canvas>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+
+<script>
+const chartData = JSON.parse('{{ chart_data|escapejs }}');
+
+
+/* 1. PRICE TREND LINE CHART */
+
+const trendCanvas = document.getElementById('priceTrendChart');
+
+if (trendCanvas && chartData.trends.length > 0) {
+
+    new Chart(trendCanvas, {
+        type: 'line',
+
+        data: {
+            labels: chartData.trends.map(item => item.date),
+
+            datasets: [{
+                label: 'Average Price (XAF)',
+                data: chartData.trends.map(
+                    item => item.average_price
+                ),
+
+                borderColor: '#176B5B',
+                backgroundColor: 'rgba(23,107,91,0.15)',
+                fill: true,
+                tension: 0.3
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    display: true
+                }
+            },
+
+            scales: {
+                y: {
+                    beginAtZero: false,
+                    title: {
+                        display: true,
+                        text: 'Price in XAF'
+                    }
+                }
+            }
+        }
+    });
+
+}
+
+
+/* 2. MARKET COMPARISON BAR CHART */
+
+const marketCanvas = document.getElementById(
+    'marketComparisonChart'
+);
+
+if (marketCanvas && chartData.markets.length > 0) {
+
+    new Chart(marketCanvas, {
+        type: 'bar',
+
+        data: {
+            labels: chartData.markets.map(
+                item => item.market
+            ),
+
+            datasets: [{
+                label: 'Average Price (XAF)',
+
+                data: chartData.markets.map(
+                    item => item.average_price
+                ),
+
+                backgroundColor: '#2563EB'
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+}
+
+
+/* 3. AVAILABILITY DOUGHNUT CHART */
+
+const availabilityCanvas = document.getElementById(
+    'availabilityChart'
+);
+
+if (availabilityCanvas && chartData.availability.length > 0) {
+
+    const totals = {
+        available: 0,
+        limited: 0,
+        unavailable: 0
+    };
+
+    chartData.availability.forEach(item => {
+
+        totals.available += item.available_percentage;
+        totals.limited += item.limited_percentage;
+        totals.unavailable += item.unavailable_percentage;
+
+    });
+
+    new Chart(availabilityCanvas, {
+        type: 'doughnut',
+
+        data: {
+            labels: [
+                'Available',
+                'Limited',
+                'Unavailable'
+            ],
+
+            datasets: [{
+                data: [
+                    totals.available,
+                    totals.limited,
+                    totals.unavailable
+                ],
+
+                backgroundColor: [
+                    '#16A34A',
+                    '#F59E0B',
+                    '#DC2626'
+                ]
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+
+}
+
+
+/* 4. PRICE ANOMALY SCATTER CHART */
+
+const anomalyCanvas = document.getElementById(
+    'anomalyChart'
+);
+
+if (anomalyCanvas && chartData.anomalies.length > 0) {
+
+    new Chart(anomalyCanvas, {
+        type: 'scatter',
+
+        data: {
+            datasets: [{
+                label: 'Unusual Price Observations',
+
+                data: chartData.anomalies.map(
+                    (item, index) => ({
+                        x: index + 1,
+                        y: item.price
+                    })
+                ),
+
+                backgroundColor: '#DC2626',
+                pointRadius: 7
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Observation Number'
+                    }
+                },
+
+                y: {
+                    title: {
+                        display: true,
+                        text: 'Price in XAF'
+                    }
+                }
+            }
+        }
+    });
+
+}
+
+
+</script>
+

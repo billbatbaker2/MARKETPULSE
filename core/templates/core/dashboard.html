@@ -1,0 +1,98 @@
+
+{% extends 'core/base.html' %}
+
+{% block title %}Dashboard | MARKETPULSE{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+    <h1 class="fw-bold">Welcome to MARKETPULSE</h1>
+
+    <p class="text-muted">
+        Your local food price and market intelligence platform.
+    </p>
+</div>
+
+<div class="card p-4 mb-4">
+
+    <h4>Account Overview</h4>
+
+    <p class="mb-1">
+        <strong>Username:</strong> {{ user.username }}
+    </p>
+
+    <p class="mb-1">
+        <strong>Email:</strong>
+        {{ user.email|default:"Not provided" }}
+    </p>
+
+    <p class="mb-0">
+        <strong>Account Role:</strong> {{ role }}
+    </p>
+
+</div>
+
+<div class="row g-3">
+
+    <div class="col-md-4">
+
+        <div class="card p-3 h-100">
+
+            <h5>Submit Market Price</h5>
+
+            <p class="text-muted">
+                Record the price and availability of food commodities
+                in your market.
+            </p>
+
+            <a
+                href="{% url 'submit_price' %}"
+                class="btn btn-primary mt-auto">
+                Submit Price
+            </a>
+
+        </div>
+
+    </div>
+
+    <div class="col-md-4">
+
+        <div class="card p-3 h-100">
+
+            <h5>My Submissions</h5>
+
+            <p class="text-muted">
+                Track the verification status of your submitted observations.
+            </p>
+
+            <a
+                href="{% url 'my_submissions' %}"
+                class="btn btn-outline-primary mt-auto">
+                View Submissions
+            </a>
+
+        </div>
+
+    </div>
+
+    <div class="col-md-4">
+
+        <div class="card p-3 h-100">
+
+            <h5>Market Analytics</h5>
+
+            <p class="text-muted">
+                Explore market prices, price trends and availability.
+            </p>
+
+            <span class="badge bg-secondary mt-auto">
+                Coming in Stage 6
+            </span>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

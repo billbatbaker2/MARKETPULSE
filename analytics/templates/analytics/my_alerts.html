@@ -1,0 +1,103 @@
+
+{% extends 'core/base.html' %}
+
+{% block title %}My Price Alerts{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <h2>My Price Alerts</h2>
+
+    <a href="{% url 'create_price_alert' %}"
+       class="btn btn-primary mb-3">
+        Create New Alert
+    </a>
+
+    <div class="card p-3 mb-4">
+
+        <h4>Active and Previous Alerts</h4>
+
+        {% for alert in alerts %}
+
+            <div class="border-bottom py-3">
+
+                <strong>{{ alert.commodity.name }}</strong>
+
+                <p>
+                    {{ alert.get_condition_display }}
+                    {{ alert.threshold_price }} XAF
+                </p>
+
+                <p>
+                    Market:
+                    {% if alert.market %}
+                        {{ alert.market.name }}
+                    {% else %}
+                        All markets
+                    {% endif %}
+                </p>
+
+                <p>Status:
+                    {% if alert.is_active %}
+                        Active
+                    {% else %}
+                        Inactive
+                    {% endif %}
+                </p>
+
+            </div>
+
+        {% empty %}
+
+            <p>You haven't created any alerts yet.</p>
+
+        {% endfor %}
+
+    </div>
+
+
+    <div class="card p-3">
+
+        <h4>Notification History</h4>
+
+        {% for notification in notifications %}
+
+            <div class="border-bottom py-3">
+
+                <p>{{ notification.message }}</p>
+
+                <small>
+                    {{ notification.created_at }}
+                </small>
+
+                {% if notification.is_read %}
+                    <span class="badge bg-secondary">Read</span>
+                {% else %}
+                    <span class="badge bg-success">Unread</span>
+
+                    <form method="post"
+                          action="{% url 'mark_notification_read' notification.id %}">
+
+                        {% csrf_token %}
+
+                        <button class="btn btn-sm btn-outline-primary mt-2">
+                            Mark as read
+                        </button>
+
+                    </form>
+                {% endif %}
+
+            </div>
+
+        {% empty %}
+
+            <p>No notifications yet.</p>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+{% endblock %}
